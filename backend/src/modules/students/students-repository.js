@@ -44,8 +44,8 @@ const findAllStudents = async (payload) => {
 }
 
 const addOrUpdateStudent = async (payload) => {
-    const query = "SELECT * FROM student_add_update($1)";
-    const queryParams = [payload];
+    const query = "SELECT * FROM student_add_update($1::jsonb)";
+    const queryParams = [JSON.stringify(payload)];
     const { rows } = await processDBRequest({ query, queryParams });
     return rows[0];
 }
