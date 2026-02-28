@@ -11,10 +11,6 @@ const checkStudentId = async (id) => {
 
 const getAllStudents = async (payload) => {
     const students = await findAllStudents(payload);
-    if (students.length <= 0) {
-        throw new ApiError(404, "Students not found");
-    }
-
     return students;
 }
 
@@ -35,7 +31,8 @@ const addNewStudent = async (payload) => {
     try {
         const result = await addOrUpdateStudent(payload);
         if (!result.status) {
-            throw new ApiError(500, result.message);
+            const detail = result.description || result.message;
+            throw new ApiError(500, detail);
         }
 
         try {
@@ -45,14 +42,16 @@ const addNewStudent = async (payload) => {
             return { message: ADD_STUDENT_AND_BUT_EMAIL_SEND_FAIL }
         }
     } catch (error) {
-        throw new ApiError(500, "Unable to add student");
+        if (error instanceof ApiError) throw error;
+        throw new ApiError(500, error.message || "Unable to add student");
     }
 }
 
 const updateStudent = async (payload) => {
     const result = await addOrUpdateStudent(payload);
     if (!result.status) {
-        throw new ApiError(500, result.message);
+        const detail = result.description || result.message;
+        throw new ApiError(500, detail);
     }
 
     return { message: result.message };
@@ -69,10 +68,20 @@ const setStudentStatus = async ({ userId, reviewerId, status }) => {
     return { message: "Student status changed successfully" };
 }
 
+const deleteStudent = async (userId, reviewerId) => {
+    await checkStudentId(userId);
+    const affectedRow = await findStudentToSetStatus({ userId, reviewerId, status: false });
+    if (affectedRow <= 0) {
+        throw new ApiError(500, "Unable to delete student");
+    }
+    return { message: "Student deleted successfully" };
+}
+
 module.exports = {
     getAllStudents,
     getStudentDetail,
     addNewStudent,
     setStudentStatus,
     updateStudent,
+    deleteStudent,
 };
